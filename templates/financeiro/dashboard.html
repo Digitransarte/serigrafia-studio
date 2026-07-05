@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Financeiro — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Financeiro</h1>
+        <p class="page-sub">Ano {{ ano }}</p>
+    </div>
+    <div class="header-actions">
+        <select onchange="window.location='?ano='+this.value" class="input" style="width:auto">
+            {% for a in anos %}
+            <option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+        </select>
+        <a href="{{ url_for('financeiro.novo_orcamento') }}" class="btn btn-secondary">+ Orçamento</a>
+        <a href="{{ url_for('financeiro.nova_despesa') }}" class="btn btn-secondary">+ Despesa</a>
+        <a href="{{ url_for('financeiro.novo_recebimento') }}" class="btn btn-primary">+ Recebimento</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card stat-money">
+        <div class="stat-value">€{{ "%.0f"|format(receita_total) }}</div>
+        <div class="stat-label">Receita {{ ano }}</div>
+        <div class="stat-bar" style="--pct: 80%"></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">€{{ "%.0f"|format(despesas_total) }}</div>
+        <div class="stat-label">Despesas {{ ano }}</div>
+        <div class="stat-bar" style="--pct: {{ [despesas_total / (receita_total + 1) * 100, 100]|min }}%"></div>
+    </div>
+    <div class="stat-card {% if margem_total < 0 %}stat-alert{% endif %}">
+        <div class="stat-value">€{{ "%.0f"|format(margem_total) }}</div>
+        <div class="stat-label">Margem {{ ano }}</div>
+        <div class="stat-bar" style="--pct: {{ [margem_total / (receita_total + 1) * 100, 100]|min }}%"></div>
+    </div>
+    <div class="stat-card {% if valor_pendente > 0 %}stat-money{% endif %}">
+        <div class="stat-value">€{{ "%.0f"|format(valor_pendente) }}</div>
+        <div class="stat-label">Orçamentos Pendentes</div>
+        <div class="stat-bar" style="--pct: 40%"></div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:1.5rem">
+    <div class="card-header">
+        <h2 class="card-title">Receita Mensal {{ ano }}</h2>
+    </div>
+    <div class="bar-chart">
+        {% set meses_labels = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'] %}
+        {% set max_val = namespace(v=1) %}
+        {% for item in receita_mensal %}{% if item.valor > max_val.v %}{% set max_val.v = item.valor %}{% endif %}{% endfor %}
+        {% for item in receita_mensal %}
+        <div class="bar-col">
+            <div class="bar-val">{% if item.valor > 0 %}€{{ "%.0f"|format(item.valor) }}{% endif %}</div>
+            <div class="bar-fill" style="height: {{ (item.valor / max_val.v * 100)|round }}%"></div>
+            <div class="bar-label">{{ meses_labels[item.mes - 1] }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="fin-dashboard-grid">
+    <div class="card">
+        <div class="card-header"><h2 class="card-title">A Receber</h2></div>
+        {% if a_receber %}
+        <div class="fin-list">
+            {% for item in a_receber %}
+            <div class="fin-row">
+                <div class="fin-row-info">
+                    <a href="{{ url_for('projetos.ficha', id=item.projeto.id, tab='financeiro') }}" class="fin-row-titulo">{{ item.projeto.titulo }}</a>
+                    <span class="fin-row-meta">{% if item.projeto.cliente %}{{ item.projeto.cliente.nome }}{% else %}Pessoal{% endif %}</span>
+                </div>
+                <div class="fin-row-val fin-green">€{{ "%.2f"|format(item.saldo) }}</div>
+                <a href="{{ url_for('financeiro.novo_recebimento', projeto_id=item.projeto.id) }}" class="btn btn-sm btn-primary">+ Rec.</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-state">Sem valores em falta.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Orçamentos Pendentes</h2>
+            <a href="{{ url_for('financeiro.orcamentos') }}" class="card-link">Ver todos →</a>
+        </div>
+        {% if orcamentos_pendentes %}
+        <div class="fin-list">
+            {% for o in orcamentos_pendentes %}
+            {% set orc_info = orc_estados.get(o.estado, ['—', '#999']) %}
+            <div class="fin-row">
+                <div class="fin-row-info">
+                    <a href="{{ url_for('financeiro.ficha_orcamento', id=o.id) }}" class="fin-row-titulo">{{ o.numero }}</a>
+                    <span class="fin-row-meta">{{ o.projeto.titulo }}</span>
+                </div>
+                <span class="estado-badge" style="--cor: {{ orc_info[1] }}">{{ orc_info[0] }}</span>
+                <div class="fin-row-val">€{{ "%.2f"|format(o.total) }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-state">Sem orçamentos pendentes.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Despesas por Categoria</h2>
+            <a href="{{ url_for('financeiro.despesas') }}" class="card-link">Ver todas →</a>
+        </div>
+        {% if despesas_cat %}
+        {% set total_cat = namespace(v=0) %}
+        {% for cat, total in despesas_cat %}{% set total_cat.v = total_cat.v + total %}{% endfor %}
+        <div class="cat-chart">
+            {% for cat, total in despesas_cat %}
+            <div class="cat-row">
+                <span class="cat-label">{{ cat|capitalize }}</span>
+                <div class="cat-bar-wrap">
+                    <div class="cat-bar-fill" style="width: {{ (total / total_cat.v * 100)|round if total_cat.v > 0 else 0 }}%"></div>
+                </div>
+                <span class="cat-val">€{{ "%.0f"|format(total) }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-state">Sem despesas em {{ ano }}.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

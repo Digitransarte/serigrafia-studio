@@ -1,0 +1,27 @@
+<div class="task-card" data-id="{{ t.id }}" data-estado="{{ t.estado }}">
+    <div class="tc-header">
+        <span class="tc-titulo">{{ t.titulo }}</span>
+        <form method="POST" action="{{ url_for('projetos.apagar_tarefa', tid=t.id) }}" class="inline">
+            <button type="submit" class="btn-icon" onclick="return confirm('Apagar tarefa?')">×</button>
+        </form>
+    </div>
+    {% if t.descricao %}
+    <p class="tc-desc">{{ t.descricao }}</p>
+    {% endif %}
+    <div class="tc-footer">
+        {% if t.data_prazo %}
+        <span class="tc-prazo">{{ t.data_prazo.strftime('%d/%m') }}</span>
+        {% endif %}
+        <div class="tc-actions">
+            {% if t.estado != 'pendente' %}
+            <button class="tc-btn" onclick="moverTarefa({{ t.id }}, 'pendente', this)">← Pendente</button>
+            {% endif %}
+            {% if t.estado != 'em_curso' %}
+            <button class="tc-btn" onclick="moverTarefa({{ t.id }}, 'em_curso', this)">Em Curso</button>
+            {% endif %}
+            {% if t.estado != 'feita' %}
+            <button class="tc-btn tc-btn-ok" onclick="moverTarefa({{ t.id }}, 'feita', this)">✓ Feita</button>
+            {% endif %}
+        </div>
+    </div>
+</div>

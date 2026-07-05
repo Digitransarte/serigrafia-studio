@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if stock else 'Novo' }} Stock — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('atelier.stocks') }}" class="breadcrumb">← Stocks</a>
+        <h1 class="page-title">{{ 'Editar Item' if stock else 'Novo Item de Stock' }}</h1>
+    </div>
+</div>
+<div class="form-container">
+<form method="POST" class="form">
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Tipo *</label>
+            <select name="tipo" class="input" required id="tipo-sel" onchange="toggleCor(this.value)">
+                {% for t in tipos %}
+                <option value="{{ t }}" {% if stock and stock.tipo == t %}selected{% endif %}>{{ t|capitalize }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Nome *</label>
+            <input type="text" name="nome" class="input" required
+                value="{{ stock.nome if stock else '' }}"
+                placeholder="Ex: Tinta Preta PVC, Emulsão Aquasol N2">
+        </div>
+    </div>
+
+    <div class="form-row form-row-split" id="row-cor" style="{{ '' if not stock or stock.tipo == 'tinta' else 'display:none' }}">
+        <div>
+            <label class="form-label">Cor (hex ou nome)</label>
+            <div style="display:flex;gap:.5rem;align-items:center">
+                <input type="color" name="cor_picker" id="cor-picker"
+                    value="{{ stock.cor if stock and stock.cor and stock.cor.startswith('#') else '#000000' }}"
+                    style="width:40px;height:38px;padding:2px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer"
+                    oninput="document.getElementById('cor-text').value=this.value">
+                <input type="text" name="cor" id="cor-text" class="input"
+                    value="{{ stock.cor if stock else '' }}"
+                    placeholder="#1a1a1a ou Pantone 032 C"
+                    oninput="sincCor(this.value)">
+            </div>
+        </div>
+        <div>
+            <label class="form-label">Marca</label>
+            <input type="text" name="marca" class="input"
+                value="{{ stock.marca if stock else '' }}"
+                placeholder="Murakami, Rutland, CCI...">
+        </div>
+    </div>
+
+    <div class="form-row form-row-split" id="row-marca-sem-cor" style="{{ 'display:none' if not stock or stock.tipo == 'tinta' else '' }}">
+        <div>
+            <label class="form-label">Marca</label>
+            <input type="text" name="marca2" class="input"
+                value="{{ stock.marca if stock else '' }}"
+                placeholder="Marca do produto">
+        </div>
+    </div>
+
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Quantidade actual</label>
+            <input type="number" name="quantidade" class="input" min="0" step="0.01"
+                value="{{ stock.quantidade if stock else '0' }}">
+        </div>
+        <div>
+            <label class="form-label">Unidade</label>
+            <select name="unidade" class="input">
+                {% for u in unidades %}
+                <option value="{{ u }}" {% if stock and stock.unidade == u %}selected{% elif not stock and u == 'ml' %}selected{% endif %}>{{ u }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Stock mínimo (alerta)</label>
+            <input type="number" name="stock_minimo" class="input" min="0" step="0.01"
+                value="{{ stock.stock_minimo if stock else '0' }}">
+        </div>
+    </div>
+
+    <div class="form-row">
+        <label class="form-label">Fornecedor</label>
+        <input type="text" name="fornecedor" class="input"
+            value="{{ stock.fornecedor if stock else '' }}"
+            placeholder="Nome do fornecedor habitual">
+    </div>
+
+    <div class="form-row">
+        <label class="form-label">Notas</label>
+        <textarea name="notas" class="input input-textarea"
+            placeholder="Referências, observações, onde comprar...">{{ stock.notas or '' }}</textarea>
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('atelier.stocks') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">{{ 'Guardar' if stock else 'Criar Item' }}</button>
+        {% if stock %}
+        <form method="POST" action="{{ url_for('atelier.apagar_stock', id=stock.id) }}"
+              style="margin-left:auto" onsubmit="return confirm('Apagar este item?')">
+            <button type="submit" class="btn btn-danger">Apagar</button>
+        </form>
+        {% endif %}
+    </div>
+</form>
+</div>
+
+<script>
+function toggleCor(tipo) {
+    const rowCor = document.getElementById('row-cor');
+    const rowMarca = document.getElementById('row-marca-sem-cor');
+    if (tipo === 'tinta') {
+        rowCor.style.display = '';
+        rowMarca.style.display = 'none';
+    } else {
+        rowCor.style.display = 'none';
+        rowMarca.style.display = '';
+    }
+}
+
+function sincCor(val) {
+    if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        document.getElementById('cor-picker').value = val;
+    }
+}
+</script>
+{% endblock %}

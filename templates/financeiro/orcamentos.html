@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Orçamentos — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('financeiro.dashboard') }}" class="breadcrumb">← Financeiro</a>
+        <h1 class="page-title">Orçamentos</h1>
+    </div>
+    <a href="{{ url_for('financeiro.novo_orcamento') }}" class="btn btn-primary">+ Novo Orçamento</a>
+</div>
+
+<div class="filters">
+    <form method="GET" class="filter-form">
+        <select name="estado" onchange="this.form.submit()">
+            <option value="" {% if not filtro_estado %}selected{% endif %}>Todos</option>
+            {% for key, (label, cor) in estados.items() %}
+            <option value="{{ key }}" {% if filtro_estado == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        {% if filtro_estado %}<a href="{{ url_for('financeiro.orcamentos') }}" class="btn-clear">× Limpar</a>{% endif %}
+    </form>
+</div>
+
+<div class="card">
+    {% if orcamentos %}
+    <table class="table">
+        <thead>
+            <tr><th>Número</th><th>Projecto</th><th>Data</th><th>Validade</th><th>Estado</th><th style="text-align:right">Total</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for o in orcamentos %}
+            {% set label, cor = estados.get(o.estado, ('—','#999')) %}
+            <tr>
+                <td><strong>{{ o.numero }}</strong></td>
+                <td>{{ o.projeto.titulo }}</td>
+                <td>{{ o.data_emissao.strftime('%d/%m/%Y') if o.data_emissao else '—' }}</td>
+                <td>{{ o.data_validade.strftime('%d/%m/%Y') if o.data_validade else '—' }}</td>
+                <td><span class="estado-badge" style="--cor: {{ cor }}">{{ label }}</span></td>
+                <td style="text-align:right; font-family:var(--font-mono)">€{{ "%.2f"|format(o.total) }}</td>
+                <td class="td-actions">
+                    <a href="{{ url_for('financeiro.ficha_orcamento', id=o.id) }}" class="btn btn-sm">Ver</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">Sem orçamentos. <a href="{{ url_for('financeiro.novo_orcamento') }}">Criar o primeiro.</a></p>
+    {% endif %}
+</div>
+{% endblock %}

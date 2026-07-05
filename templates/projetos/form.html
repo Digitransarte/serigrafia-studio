@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if projeto else 'Novo' }} Projecto — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('projetos.lista') }}" class="breadcrumb">← Projectos</a>
+        <h1 class="page-title">{{ 'Editar Projecto' if projeto else 'Novo Projecto' }}</h1>
+    </div>
+</div>
+
+<div class="form-container">
+    <form method="POST" class="form">
+
+        <!-- TIPO -->
+        <div class="form-row">
+            <label class="form-label">Tipo *</label>
+            <div class="radio-group">
+                <label class="radio-opt {% if not projeto or projeto.tipo == 'cliente' %}active{% endif %}" id="opt-cliente">
+                    <input type="radio" name="tipo" value="cliente"
+                        {% if not projeto or projeto.tipo == 'cliente' %}checked{% endif %}
+                        onchange="toggleTipo('cliente')">
+                    Cliente
+                </label>
+                <label class="radio-opt {% if projeto and projeto.tipo == 'pessoal' %}active{% endif %}" id="opt-pessoal">
+                    <input type="radio" name="tipo" value="pessoal"
+                        {% if projeto and projeto.tipo == 'pessoal' %}checked{% endif %}
+                        onchange="toggleTipo('pessoal')">
+                    Pessoal
+                </label>
+            </div>
+        </div>
+
+        <!-- TITULO -->
+        <div class="form-row">
+            <label class="form-label" for="titulo">Título *</label>
+            <input type="text" name="titulo" id="titulo" required class="input"
+                value="{{ projeto.titulo if projeto else '' }}"
+                placeholder="Nome do projecto">
+        </div>
+
+        <!-- CLIENTE (só para tipo cliente) -->
+        <div class="form-row" id="row-cliente" {% if projeto and projeto.tipo == 'pessoal' %}style="display:none"{% endif %}>
+            <label class="form-label" for="cliente_id">Cliente</label>
+            <select name="cliente_id" id="cliente_id" class="input">
+                <option value="">— Seleccionar cliente —</option>
+                {% for c in clientes %}
+                <option value="{{ c.id }}" {% if projeto and projeto.cliente_id == c.id %}selected{% endif %}>
+                    {{ c.nome }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- MARCA (só para pessoal) -->
+        <div class="form-row" id="row-marca" {% if not projeto or projeto.tipo == 'cliente' %}style="display:none"{% endif %}>
+            <label class="form-label" for="marca">Marca</label>
+            <select name="marca" id="marca" class="input">
+                <option value="">— Seleccionar marca —</option>
+                {% for m in marcas %}
+                <option value="{{ m }}" {% if projeto and projeto.marca == m %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- ESTADO -->
+        <div class="form-row">
+            <label class="form-label" for="estado">Estado</label>
+            <select name="estado" id="estado" class="input">
+                {% for key, (label, cor) in estados.items() %}
+                <option value="{{ key }}" {% if projeto and projeto.estado == key %}selected{% elif not projeto and key == 'ideia' %}selected{% endif %}>
+                    {{ label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- DATAS -->
+        <div class="form-row form-row-split">
+            <div>
+                <label class="form-label" for="data_inicio">Data de início</label>
+                <input type="date" name="data_inicio" id="data_inicio" class="input"
+                    value="{{ projeto.data_inicio.strftime('%Y-%m-%d') if projeto and projeto.data_inicio else '' }}">
+            </div>
+            <div>
+                <label class="form-label" for="data_prazo">Prazo</label>
+                <input type="date" name="data_prazo" id="data_prazo" class="input"
+                    value="{{ projeto.data_prazo.strftime('%Y-%m-%d') if projeto and projeto.data_prazo else '' }}">
+            </div>
+            {% if projeto and projeto.data_conclusao is not none %}
+            <div>
+                <label class="form-label" for="data_conclusao">Data de conclusão</label>
+                <input type="date" name="data_conclusao" id="data_conclusao" class="input"
+                    value="{{ projeto.data_conclusao.strftime('%Y-%m-%d') if projeto.data_conclusao else '' }}">
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- DESCRIÇÃO -->
+        <div class="form-row">
+            <label class="form-label" for="descricao">Descrição</label>
+            <textarea name="descricao" id="descricao" class="input input-textarea"
+                placeholder="Descrição do projecto...">{{ projeto.descricao or '' }}</textarea>
+        </div>
+
+        <!-- NOTAS -->
+        <div class="form-row">
+            <label class="form-label" for="notas">Notas internas</label>
+            <textarea name="notas" id="notas" class="input input-textarea"
+                placeholder="Notas e apontamentos internos...">{{ projeto.notas or '' }}</textarea>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('projetos.lista') }}" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+                {{ 'Guardar alterações' if projeto else 'Criar projecto' }}
+            </button>
+            {% if projeto %}
+            <form method="POST" action="{{ url_for('projetos.apagar', id=projeto.id) }}"
+                  style="margin-left:auto"
+                  onsubmit="return confirm('Apagar este projecto? Esta acção é irreversível.')">
+                <button type="submit" class="btn btn-danger">Apagar</button>
+            </form>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleTipo(tipo) {
+    const rowCliente = document.getElementById('row-cliente');
+    const rowMarca = document.getElementById('row-marca');
+    document.querySelectorAll('.radio-opt').forEach(el => el.classList.remove('active'));
+    document.getElementById('opt-' + tipo).classList.add('active');
+    if (tipo === 'pessoal') {
+        rowCliente.style.display = 'none';
+        rowMarca.style.display = '';
+    } else {
+        rowCliente.style.display = '';
+        rowMarca.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

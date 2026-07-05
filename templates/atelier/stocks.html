@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Stocks — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Stocks</h1>
+        <p class="page-sub">{{ stocks|length }} item{{ 's' if stocks|length != 1 }}
+        {% if criticos %} · <span style="color:var(--red)">{{ criticos|length }} crítico{{ 's' if criticos|length != 1 }}</span>{% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('atelier.novo_stock') }}" class="btn btn-primary">+ Novo Item</a>
+</div>
+
+{% if criticos %}
+<div class="alert-banner">
+    ⚠ Stock crítico: {{ criticos|map(attribute='nome')|join(', ') }}
+</div>
+{% endif %}
+
+<!-- FILTRO TIPO -->
+<div class="filters" style="margin-bottom:1.5rem">
+    <div class="estado-tabs">
+        <a href="{{ url_for('atelier.stocks') }}" class="etab {% if not filtro_tipo %}etab-active{% endif %}">Todos</a>
+        {% for t in tipos %}
+        <a href="?tipo={{ t }}" class="etab {% if filtro_tipo == t %}etab-active{% endif %}">{{ t|capitalize }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+{% if stocks %}
+<!-- TINTAS — visual especial -->
+{% set tintas = stocks|selectattr('tipo','equalto','tinta')|list %}
+{% if tintas and (not filtro_tipo or filtro_tipo == 'tinta') %}
+<div class="card" style="margin-bottom:1.5rem">
+    <div class="card-header"><h2 class="card-title">Tintas</h2></div>
+    <div class="tintas-grid">
+        {% for s in tintas %}
+        <div class="tinta-card {% if s.em_stock_critico %}tinta-critica{% endif %}">
+            <div class="tinta-cor" style="background: {{ s.cor or '#555' }}"></div>
+            <div class="tinta-info">
+                <div class="tinta-nome">{{ s.nome }}</div>
+                {% if s.marca %}<div class="tinta-marca">{{ s.marca }}</div>{% endif %}
+                <div class="tinta-qty {% if s.em_stock_critico %}qty-critica{% endif %}">
+                    {{ s.quantidade }} {{ s.unidade }}
+                    {% if s.em_stock_critico %}<span class="qty-alert">⚠ mín: {{ s.stock_minimo }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="tinta-actions">
+                <button class="btn btn-sm btn-secondary" onclick="abrirMovimento({{ s.id }}, '{{ s.nome }}', 'saida')">− Usar</button>
+                <button class="btn btn-sm btn-secondary" onclick="abrirMovimento({{ s.id }}, '{{ s.nome }}', 'entrada')">+ Repor</button>
+                <a href="{{ url_for('atelier.editar_stock', id=s.id) }}" class="btn btn-sm">✎</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- OUTROS TIPOS -->
+{% set outros = stocks|rejectattr('tipo','equalto','tinta')|list %}
+{% if outros and (not filtro_tipo or filtro_tipo != 'tinta') %}
+<div class="card">
+    <div class="card-header"><h2 class="card-title">Materiais e Consumíveis</h2></div>
+    <table class="table">
+        <thead>
+            <tr><th>Nome</th><th>Tipo</th><th>Marca</th><th>Quantidade</th><th>Mínimo</th><th>Fornecedor</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for s in outros %}
+            <tr {% if s.em_stock_critico %}class="row-critica"{% endif %}>
+                <td><strong>{{ s.nome }}</strong>{% if s.em_stock_critico %} <span style="color:var(--red)">⚠</span>{% endif %}</td>
+                <td><span class="tag" style="background:rgba(99,102,241,.1);color:#818cf8">{{ s.tipo|capitalize }}</span></td>
+                <td style="color:var(--text3)">{{ s.marca or '—' }}</td>
+                <td style="font-family:var(--font-mono);{% if s.em_stock_critico %}color:var(--red){% endif %}">
+                    {{ s.quantidade }} {{ s.unidade }}</td>
+                <td style="font-family:var(--font-mono);color:var(--text3)">{{ s.stock_minimo }} {{ s.unidade }}</td>
+                <td style="color:var(--text3)">{{ s.fornecedor or '—' }}</td>
+                <td class="td-actions">
+                    <button class="btn btn-sm btn-secondary" onclick="abrirMovimento({{ s.id }}, '{{ s.nome }}', 'saida')">− Usar</button>
+                    <button class="btn btn-sm btn-secondary" onclick="abrirMovimento({{ s.id }}, '{{ s.nome }}', 'entrada')">+ Repor</button>
+                    <a href="{{ url_for('atelier.editar_stock', id=s.id) }}" class="btn btn-sm">✎</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% else %}
+<p class="empty-state">Sem itens em stock. <a href="{{ url_for('atelier.novo_stock') }}">Adicionar o primeiro.</a></p>
+{% endif %}
+
+<!-- MODAL MOVIMENTO -->
+<div class="modal-backdrop" id="modal-backdrop" style="display:none" onclick="fecharModal()"></div>
+<div class="modal" id="modal-movimento" style="display:none">
+    <div class="modal-header">
+        <h3 class="modal-titulo" id="modal-titulo">Registar Movimento</h3>
+        <button class="btn-icon" onclick="fecharModal()">×</button>
+    </div>
+    <form method="POST" id="form-movimento" class="form" style="gap:.75rem">
+        <input type="hidden" name="tipo" id="mov-tipo">
+        <div class="form-row">
+            <label class="form-label">Quantidade</label>
+            <input type="number" name="quantidade" class="input" required min="0.01" step="0.01" placeholder="0" id="mov-quantidade">
+        </div>
+        <div class="form-row">
+            <label class="form-label">Data</label>
+            <input type="date" name="data" class="input" id="mov-data">
+        </div>
+        <div class="form-row">
+            <label class="form-label">Notas</label>
+            <input type="text" name="notas" class="input" placeholder="Projecto, referência...">
+        </div>
+        <div class="form-actions" style="padding-top:.5rem">
+            <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="mov-submit">Registar</button>
+        </div>
+    </form>
+</div>
+
+<script>
+function abrirMovimento(id, nome, tipo) {
+    document.getElementById('modal-titulo').textContent =
+        (tipo === 'saida' ? '− Usar: ' : '+ Repor: ') + nome;
+    document.getElementById('mov-tipo').value = tipo;
+    document.getElementById('mov-submit').textContent =
+        tipo === 'saida' ? 'Registar Saída' : 'Registar Entrada';
+    document.getElementById('form-movimento').action = `/atelier/stocks/${id}/movimento`;
+    document.getElementById('mov-data').value = new Date().toISOString().split('T')[0];
+    document.getElementById('modal-backdrop').style.display = 'block';
+    document.getElementById('modal-movimento').style.display = 'block';
+    document.getElementById('mov-quantidade').focus();
+}
+
+function fecharModal() {
+    document.getElementById('modal-backdrop').style.display = 'none';
+    document.getElementById('modal-movimento').style.display = 'none';
+}
+</script>
+{% endblock %}

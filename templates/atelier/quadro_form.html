@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if quadro else 'Novo' }} Quadro — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('atelier.quadros') }}" class="breadcrumb">← Quadros</a>
+        <h1 class="page-title">{{ 'Editar Quadro' if quadro else 'Novo Quadro' }}</h1>
+    </div>
+</div>
+<div class="form-container">
+<form method="POST" class="form">
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Número / Referência *</label>
+            <input type="text" name="numero" class="input" required
+                value="{{ quadro.numero if quadro else '' }}"
+                placeholder="Ex: Q-001, A3-55T">
+        </div>
+        <div>
+            <label class="form-label">Estado</label>
+            <select name="estado" class="input">
+                {% for key, (label, cor) in estados.items() %}
+                <option value="{{ key }}" {% if quadro and quadro.estado == key %}selected{% elif not quadro and key == 'livre' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Dimensões</label>
+            <input type="text" name="dimensoes" class="input"
+                value="{{ quadro.dimensoes if quadro else '' }}"
+                placeholder="Ex: 40×50 cm, 50×70 cm">
+        </div>
+        <div>
+            <label class="form-label">Mesh (tela)</label>
+            <select name="mesh" class="input">
+                <option value="">— Seleccionar —</option>
+                {% for m in mesh_opcoes %}
+                <option value="{{ m }}" {% if quadro and quadro.mesh == m %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-row">
+        <label class="form-label">Notas</label>
+        <textarea name="notas" class="input input-textarea"
+            placeholder="Observações técnicas, histórico de reparações...">{{ quadro.notas or '' }}</textarea>
+    </div>
+    <div class="form-actions">
+        <a href="{{ url_for('atelier.quadros') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">{{ 'Guardar' if quadro else 'Criar Quadro' }}</button>
+        {% if quadro %}
+        <form method="POST" action="{{ url_for('atelier.apagar_quadro', id=quadro.id) }}"
+              style="margin-left:auto" onsubmit="return confirm('Apagar este quadro?')">
+            <button type="submit" class="btn btn-danger">Apagar</button>
+        </form>
+        {% endif %}
+    </div>
+</form>
+</div>
+{% endblock %}

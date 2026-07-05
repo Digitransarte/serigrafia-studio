@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Nova Despesa — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('financeiro.despesas') }}" class="breadcrumb">← Despesas</a>
+        <h1 class="page-title">Nova Despesa</h1>
+    </div>
+</div>
+<div class="form-container">
+<form method="POST" class="form">
+    <input type="hidden" name="next" value="{{ request.referrer or '' }}">
+
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Categoria *</label>
+            <select name="categoria" class="input" required>
+                {% for c in categorias %}
+                <option value="{{ c }}">{{ c|capitalize }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Data *</label>
+            <input type="date" name="data" class="input" id="data-despesa">
+        </div>
+    </div>
+
+    <div class="form-row">
+        <label class="form-label">Descrição *</label>
+        <input type="text" name="descricao" class="input" required placeholder="O que foi comprado/pago?">
+    </div>
+
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Valor (€) *</label>
+            <input type="number" name="valor" class="input" required min="0.01" step="0.01" placeholder="0.00">
+        </div>
+        <div>
+            <label class="form-label">Projecto associado (opcional)</label>
+            <select name="projeto_id" class="input">
+                <option value="">— Geral / sem projecto —</option>
+                {% for p in projetos %}
+                <option value="{{ p.id }}" {% if projeto_id == p.id %}selected{% endif %}>{{ p.titulo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Fornecedor</label>
+            <input type="text" name="fornecedor" class="input" placeholder="Nome do fornecedor">
+        </div>
+        <div>
+            <label class="form-label">Nº Fatura / Referência</label>
+            <input type="text" name="fatura_ref" class="input" placeholder="FAT-001">
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('financeiro.despesas') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Registar Despesa</button>
+    </div>
+</form>
+</div>
+<script>
+document.getElementById('data-despesa').value = new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}

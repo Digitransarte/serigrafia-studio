@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if orcamento else 'Novo' }} Orçamento — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('financeiro.orcamentos') }}" class="breadcrumb">← Orçamentos</a>
+        <h1 class="page-title">{{ 'Editar Orçamento' if orcamento else 'Novo Orçamento' }}</h1>
+    </div>
+</div>
+
+<div class="form-container" style="max-width:860px">
+<form method="POST" class="form">
+
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Projecto *</label>
+            <select name="projeto_id" class="input" required>
+                <option value="">— Seleccionar —</option>
+                {% for p in projetos %}
+                <option value="{{ p.id }}" {% if orcamento and orcamento.projeto_id == p.id %}selected{% elif request.args.get('projeto_id')|int == p.id %}selected{% endif %}>
+                    {{ p.titulo }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Estado</label>
+            <select name="estado" class="input">
+                {% for key, (label, cor) in estados.items() %}
+                <option value="{{ key }}" {% if orcamento and orcamento.estado == key %}selected{% elif not orcamento and key == 'rascunho' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Data de Emissão</label>
+            <input type="date" name="data_emissao" class="input"
+                value="{{ orcamento.data_emissao.strftime('%Y-%m-%d') if orcamento and orcamento.data_emissao else '' }}">
+        </div>
+        <div>
+            <label class="form-label">Data de Validade</label>
+            <input type="date" name="data_validade" class="input"
+                value="{{ orcamento.data_validade.strftime('%Y-%m-%d') if orcamento and orcamento.data_validade else '' }}">
+        </div>
+    </div>
+
+    <!-- LINHAS -->
+    <div class="form-row">
+        <label class="form-label">Linhas</label>
+        <div class="linhas-container" id="linhas">
+            <div class="linhas-header">
+                <span>Descrição</span><span>Qtd.</span><span>P. Unit. (€)</span><span>Total</span><span></span>
+            </div>
+            {% if orcamento and orcamento.linhas %}
+            {% for l in orcamento.linhas %}
+            <div class="linha-row" data-idx="{{ loop.index0 }}">
+                <input type="text" name="linha_desc[]" class="input linha-desc" value="{{ l.descricao }}" placeholder="Descrição..." required>
+                <input type="number" name="linha_qtd[]" class="input linha-qtd" value="{{ l.quantidade }}" min="0.01" step="0.01" oninput="calcLinha(this)">
+                <input type="number" name="linha_preco[]" class="input linha-preco" value="{{ l.preco_unitario }}" min="0" step="0.01" oninput="calcLinha(this)">
+                <span class="linha-total">€{{ "%.2f"|format(l.total) }}</span>
+                <button type="button" class="btn-icon" onclick="removerLinha(this)">×</button>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="linha-row">
+                <input type="text" name="linha_desc[]" class="input linha-desc" placeholder="Descrição..." required>
+                <input type="number" name="linha_qtd[]" class="input linha-qtd" value="1" min="0.01" step="0.01" oninput="calcLinha(this)">
+                <input type="number" name="linha_preco[]" class="input linha-preco" value="0" min="0" step="0.01" oninput="calcLinha(this)">
+                <span class="linha-total">€0.00</span>
+                <button type="button" class="btn-icon" onclick="removerLinha(this)">×</button>
+            </div>
+            {% endif %}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.75rem">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="adicionarLinha()">+ Linha</button>
+            <div style="font-family:var(--font-mono);font-size:.85rem">
+                Total: <strong id="total-geral" style="color:var(--accent)">€0.00</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-row">
+        <label class="form-label">Notas</label>
+        <textarea name="notas" class="input input-textarea" placeholder="Condições, observações...">{{ orcamento.notas or '' }}</textarea>
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('financeiro.orcamentos') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">{{ 'Guardar' if orcamento else 'Criar Orçamento' }}</button>
+    </div>
+</form>
+</div>
+
+<script>
+function calcLinha(input) {
+    const row = input.closest('.linha-row');
+    const qtd = parseFloat(row.querySelector('.linha-qtd').value) || 0;
+    const preco = parseFloat(row.querySelector('.linha-preco').value) || 0;
+    row.querySelector('.linha-total').textContent = '€' + (qtd * preco).toFixed(2);
+    calcTotal();
+}
+
+function calcTotal() {
+    let total = 0;
+    document.querySelectorAll('.linha-row').forEach(row => {
+        const qtd = parseFloat(row.querySelector('.linha-qtd').value) || 0;
+        const preco = parseFloat(row.querySelector('.linha-preco').value) || 0;
+        total += qtd * preco;
+    });
+    document.getElementById('total-geral').textContent = '€' + total.toFixed(2);
+}
+
+function adicionarLinha() {
+    const container = document.getElementById('linhas');
+    const div = document.createElement('div');
+    div.className = 'linha-row';
+    div.innerHTML = `
+        <input type="text" name="linha_desc[]" class="input linha-desc" placeholder="Descrição..." required>
+        <input type="number" name="linha_qtd[]" class="input linha-qtd" value="1" min="0.01" step="0.01" oninput="calcLinha(this)">
+        <input type="number" name="linha_preco[]" class="input linha-preco" value="0" min="0" step="0.01" oninput="calcLinha(this)">
+        <span class="linha-total">€0.00</span>
+        <button type="button" class="btn-icon" onclick="removerLinha(this)">×</button>
+    `;
+    container.appendChild(div);
+    div.querySelector('input').focus();
+}
+
+function removerLinha(btn) {
+    const rows = document.querySelectorAll('.linha-row');
+    if (rows.length > 1) {
+        btn.closest('.linha-row').remove();
+        calcTotal();
+    }
+}
+
+// Calc on load
+calcTotal();
+</script>
+{% endblock %}

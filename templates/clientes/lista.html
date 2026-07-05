@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Clientes — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Clientes</h1>
+        <p class="page-sub">{{ clientes|length }} cliente{{ 's' if clientes|length != 1 }}</p>
+    </div>
+    <a href="{{ url_for('clientes.novo') }}" class="btn btn-primary">+ Novo Cliente</a>
+</div>
+<div class="card">
+    {% if clientes %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Nome</th><th>Email</th><th>Telefone</th><th>Projectos</th><th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in clientes %}
+            <tr>
+                <td><strong>{{ c.nome }}</strong></td>
+                <td>{{ c.email or '—' }}</td>
+                <td>{{ c.telefone or '—' }}</td>
+                <td>{{ c.projetos|length }}</td>
+                <td class="td-actions">
+                    <a href="{{ url_for('clientes.editar', id=c.id) }}" class="btn btn-sm">Editar</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">Sem clientes ainda. <a href="{{ url_for('clientes.novo') }}">Adicionar o primeiro.</a></p>
+    {% endif %}
+</div>
+{% endblock %}

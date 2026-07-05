@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Agenda — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Agenda</h1>
+        <p class="page-sub">Campus Circular · Sessões e prazos</p>
+    </div>
+    <a href="{{ url_for('atelier.novo_evento') }}" class="btn btn-primary">+ Novo Evento</a>
+</div>
+
+<!-- PRÓXIMOS -->
+<div class="card" style="margin-bottom:1.5rem">
+    <div class="card-header">
+        <h2 class="card-title">Próximos Eventos</h2>
+    </div>
+    {% if proximos %}
+    <div class="agenda-list">
+        {% for e in proximos %}
+        {% set tipo_info = {
+            'sessao_atelier': ('◼', '#e8e020'),
+            'prazo':          ('◆', '#ef4444'),
+            'reuniao':        ('●', '#3b82f6'),
+            'outro':          ('○', '#6b7280'),
+        } %}
+        {% set icon, cor = tipo_info.get(e.tipo, ('○','#6b7280')) %}
+        <div class="agenda-row">
+            <div class="agenda-icon" style="color: {{ cor }}">{{ icon }}</div>
+            <div class="agenda-info">
+                <span class="agenda-titulo">{{ e.titulo }}</span>
+                {% if e.projeto %}
+                <span class="agenda-proj">→ {{ e.projeto.titulo }}</span>
+                {% endif %}
+            </div>
+            <div class="agenda-dt">
+                {% if e.data_inicio %}
+                <span class="agenda-data">{{ e.data_inicio.strftime('%d/%m') }}</span>
+                <span class="agenda-hora">{{ e.data_inicio.strftime('%H:%M') }}</span>
+                {% endif %}
+            </div>
+            <form method="POST" action="{{ url_for('atelier.apagar_evento', id=e.id) }}"
+                  onsubmit="return confirm('Apagar evento?')">
+                <button type="submit" class="btn-icon">×</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-state">Sem eventos futuros.</p>
+    {% endif %}
+</div>
+
+<!-- CALENDÁRIO LISTA (mês actual) -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Este Mês</h2>
+    </div>
+    {% if eventos %}
+    <div class="agenda-cal">
+        {% set dias_vistos = namespace(v=[]) %}
+        {% for e in eventos %}
+        {% if e.data_inicio %}
+        {% set dia = e.data_inicio.strftime('%d/%m/%Y') %}
+        {% if dia not in dias_vistos.v %}
+        {% set _ = dias_vistos.v.append(dia) %}
+        <div class="cal-dia-header">
+            <span class="cal-dia-num">{{ e.data_inicio.strftime('%d') }}</span>
+            <span class="cal-dia-label">{{ e.data_inicio.strftime('%A') }}</span>
+        </div>
+        {% endif %}
+        {% set tipo_info = {
+            'sessao_atelier': ('◼', '#e8e020'),
+            'prazo':          ('◆', '#ef4444'),
+            'reuniao':        ('●', '#3b82f6'),
+            'outro':          ('○', '#6b7280'),
+        } %}
+        {% set icon, cor = tipo_info.get(e.tipo, ('○','#6b7280')) %}
+        <div class="cal-evento">
+            <span style="color:{{ cor }};font-size:.65rem">{{ icon }}</span>
+            <span class="cal-hora">{{ e.data_inicio.strftime('%H:%M') }}</span>
+            <span class="cal-titulo">{{ e.titulo }}</span>
+            {% if e.projeto %}<span class="cal-proj">{{ e.projeto.titulo[:25] }}</span>{% endif %}
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-state">Sem eventos este mês.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Novo Evento — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('atelier.agenda') }}" class="breadcrumb">← Agenda</a>
+        <h1 class="page-title">Novo Evento</h1>
+    </div>
+</div>
+<div class="form-container">
+<form method="POST" class="form">
+    <div class="form-row">
+        <label class="form-label">Título *</label>
+        <input type="text" name="titulo" class="input" required
+            placeholder="Ex: Sessão atelier — Noetic Ink, Prazo entrega cliente...">
+    </div>
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Tipo</label>
+            <select name="tipo" class="input">
+                {% for key, label in tipos.items() %}
+                <option value="{{ key }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Projecto associado</label>
+            <select name="projeto_id" class="input">
+                <option value="">— Nenhum —</option>
+                {% for p in projetos %}
+                <option value="{{ p.id }}">{{ p.titulo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Início *</label>
+            <input type="datetime-local" name="data_inicio" class="input" required id="dt-inicio">
+        </div>
+        <div>
+            <label class="form-label">Fim</label>
+            <input type="datetime-local" name="data_fim" class="input" id="dt-fim">
+        </div>
+    </div>
+    <div class="form-row">
+        <label class="form-label">Notas</label>
+        <textarea name="notas" class="input input-textarea"
+            placeholder="O que está planeado, materiais necessários..."></textarea>
+    </div>
+    <div class="form-actions">
+        <a href="{{ url_for('atelier.agenda') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Criar Evento</button>
+    </div>
+</form>
+</div>
+<script>
+// Pré-preencher com data/hora actual arredondada à próxima meia hora
+const agora = new Date();
+agora.setMinutes(agora.getMinutes() < 30 ? 30 : 60, 0, 0);
+const fmt = d => d.toISOString().slice(0,16);
+document.getElementById('dt-inicio').value = fmt(agora);
+const fim = new Date(agora.getTime() + 3 * 3600000); // +3h default
+document.getElementById('dt-fim').value = fmt(fim);
+</script>
+{% endblock %}

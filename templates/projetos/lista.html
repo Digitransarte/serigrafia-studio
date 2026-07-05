@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Projectos — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Projectos</h1>
+        <p class="page-sub">{{ projetos|length }} projecto{{ 's' if projetos|length != 1 }}</p>
+    </div>
+    <a href="{{ url_for('projetos.novo') }}" class="btn btn-primary">+ Novo Projecto</a>
+</div>
+
+<!-- FILTROS -->
+<div class="filters">
+    <form method="GET" class="filter-form">
+        <select name="tipo" onchange="this.form.submit()">
+            <option value="" {% if not filtro_tipo %}selected{% endif %}>Todos os tipos</option>
+            <option value="cliente" {% if filtro_tipo == 'cliente' %}selected{% endif %}>Cliente</option>
+            <option value="pessoal" {% if filtro_tipo == 'pessoal' %}selected{% endif %}>Pessoal</option>
+        </select>
+        <select name="estado" onchange="this.form.submit()">
+            <option value="" {% if not filtro_estado %}selected{% endif %}>Todos os estados</option>
+            {% for key, (label, cor) in estados.items() %}
+            <option value="{{ key }}" {% if filtro_estado == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="marca" onchange="this.form.submit()">
+            <option value="" {% if not filtro_marca %}selected{% endif %}>Todas as marcas</option>
+            {% for m in marcas %}
+            <option value="{{ m }}" {% if filtro_marca == m %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+        {% if filtro_tipo or filtro_estado or filtro_marca %}
+        <a href="{{ url_for('projetos.lista') }}" class="btn-clear">× Limpar</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- KANBAN VIEW -->
+<div class="kanban">
+    {% set estado_ordem = ['ideia', 'orcamento', 'aprovado', 'producao', 'concluido', 'arquivo'] %}
+    {% for key in estado_ordem %}
+    {% set label, cor = estados[key] %}
+    {% set col_projetos = projetos | selectattr('estado', 'equalto', key) | list %}
+    {% if col_projetos or not filtro_estado %}
+    <div class="kanban-col">
+        <div class="kanban-col-header" style="border-color: {{ cor }}">
+            <span class="kanban-estado" style="color: {{ cor }}">{{ label }}</span>
+            <span class="kanban-count">{{ col_projetos|length }}</span>
+        </div>
+        <div class="kanban-cards">
+            {% for p in col_projetos %}
+            <a href="{{ url_for('projetos.ficha', id=p.id) }}" class="kanban-card">
+                <div class="kc-tipo">
+                    {% if p.tipo == 'pessoal' %}
+                    <span class="tag tag-pessoal">{{ p.marca or 'Pessoal' }}</span>
+                    {% else %}
+                    <span class="tag tag-cliente">{{ p.cliente.nome if p.cliente else 'Cliente' }}</span>
+                    {% endif %}
+                </div>
+                <div class="kc-titulo">{{ p.titulo }}</div>
+                <div class="kc-footer">
+                    {% if p.data_prazo %}
+                    <span class="kc-prazo">{{ p.data_prazo.strftime('%d/%m/%y') }}</span>
+                    {% endif %}
+                    <span class="kc-tarefas">{{ p.tarefas|selectattr('estado', 'ne', 'feita')|list|length }} tarefas</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endblock %}

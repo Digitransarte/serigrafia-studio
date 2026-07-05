@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Registar Recebimento — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('financeiro.dashboard') }}" class="breadcrumb">← Financeiro</a>
+        <h1 class="page-title">Registar Recebimento</h1>
+    </div>
+</div>
+<div class="form-container">
+<form method="POST" class="form">
+    <input type="hidden" name="next" value="{{ request.referrer or '' }}">
+
+    <div class="form-row">
+        <label class="form-label">Projecto *</label>
+        <select name="projeto_id" class="input" required onchange="carregarOrcamentos(this.value)">
+            <option value="">— Seleccionar —</option>
+            {% for p in projetos %}
+            <option value="{{ p.id }}" {% if projeto_id == p.id %}selected{% endif %}>{{ p.titulo }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label class="form-label">Orçamento associado (opcional)</label>
+        <select name="orcamento_id" class="input" id="sel-orcamento">
+            <option value="">— Nenhum —</option>
+        </select>
+    </div>
+
+    <div class="form-row form-row-split">
+        <div>
+            <label class="form-label">Valor (€) *</label>
+            <input type="number" name="valor" class="input" required min="0.01" step="0.01" placeholder="0.00">
+        </div>
+        <div>
+            <label class="form-label">Data *</label>
+            <input type="date" name="data" class="input" value="{{ hoje }}">
+        </div>
+    </div>
+
+    <div class="form-row">
+        <label class="form-label">Método</label>
+        <select name="metodo" class="input">
+            <option value="transferencia">Transferência</option>
+            <option value="mbway">MBWay</option>
+            <option value="numerario">Numerário</option>
+            <option value="outro">Outro</option>
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label class="form-label">Notas</label>
+        <textarea name="notas" class="input input-textarea" placeholder="Referência, observações..."></textarea>
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('financeiro.dashboard') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Registar Recebimento</button>
+    </div>
+</form>
+</div>
+
+<script>
+const hoje = new Date().toISOString().split('T')[0];
+document.querySelector('input[name="data"]').value = hoje;
+
+// Pre-load orcamentos if projeto_id set
+{% if projeto_id %}
+carregarOrcamentos({{ projeto_id }});
+{% endif %}
+
+async function carregarOrcamentos(projetoId) {
+    const sel = document.getElementById('sel-orcamento');
+    sel.innerHTML = '<option value="">— Nenhum —</option>';
+    if (!projetoId) return;
+    // Fetch orcamentos from projecto
+    try {
+        const res = await fetch(`/financeiro/orcamentos?projeto=${projetoId}&formato=json`);
+        // Simples: não há endpoint JSON ainda, mantemos vazio por ora
+    } catch(e) {}
+}
+</script>
+{% endblock %}

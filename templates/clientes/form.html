@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if cliente else 'Novo' }} Cliente — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('clientes.lista') }}" class="breadcrumb">← Clientes</a>
+        <h1 class="page-title">{{ 'Editar Cliente' if cliente else 'Novo Cliente' }}</h1>
+    </div>
+</div>
+<div class="form-container">
+    <form method="POST" class="form">
+        <div class="form-row">
+            <label class="form-label">Nome *</label>
+            <input type="text" name="nome" class="input" required
+                value="{{ cliente.nome if cliente else '' }}" placeholder="Nome do cliente">
+        </div>
+        <div class="form-row form-row-split">
+            <div>
+                <label class="form-label">Email</label>
+                <input type="email" name="email" class="input"
+                    value="{{ cliente.email or '' }}" placeholder="email@exemplo.com">
+            </div>
+            <div>
+                <label class="form-label">Telefone</label>
+                <input type="text" name="telefone" class="input"
+                    value="{{ cliente.telefone or '' }}" placeholder="+351 9xx xxx xxx">
+            </div>
+        </div>
+        <div class="form-row">
+            <label class="form-label">NIF</label>
+            <input type="text" name="nif" class="input"
+                value="{{ cliente.nif or '' }}" placeholder="Número de contribuinte">
+        </div>
+        <div class="form-row">
+            <label class="form-label">Notas</label>
+            <textarea name="notas" class="input input-textarea"
+                placeholder="Notas sobre o cliente...">{{ cliente.notas or '' }}</textarea>
+        </div>
+        <div class="form-actions">
+            <a href="{{ url_for('clientes.lista') }}" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+                {{ 'Guardar' if cliente else 'Criar cliente' }}
+            </button>
+            {% if cliente %}
+            <form method="POST" action="{{ url_for('clientes.apagar', id=cliente.id) }}" style="margin-left:auto"
+                  onsubmit="return confirm('Apagar este cliente?')">
+                <button type="submit" class="btn btn-danger">Apagar</button>
+            </form>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-sub">{{ hoje.strftime('%A, %d de %B de %Y') }}</p>
+    </div>
+    <a href="{{ url_for('projetos.novo') }}" class="btn btn-primary">+ Novo Projecto</a>
+</div>
+
+<!-- STATS -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ projetos_ativos }}</div>
+        <div class="stat-label">Projectos Activos</div>
+        <div class="stat-bar" style="--pct: {{ [projetos_ativos * 10, 100] | min }}%"></div>
+    </div>
+    <div class="stat-card stat-money">
+        <div class="stat-value">€{{ "%.0f"|format(total_a_receber) }}</div>
+        <div class="stat-label">A Receber</div>
+        <div class="stat-bar" style="--pct: 60%"></div>
+    </div>
+    <div class="stat-card {% if stock_critico > 0 %}stat-alert{% endif %}">
+        <div class="stat-value">{{ stock_critico }}</div>
+        <div class="stat-label">Stock Crítico</div>
+        <div class="stat-bar" style="--pct: {{ [stock_critico * 20, 100] | min }}%"></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ tarefas_semana|length }}</div>
+        <div class="stat-label">Tarefas Esta Semana</div>
+        <div class="stat-bar" style="--pct: {{ [tarefas_semana|length * 10, 100] | min }}%"></div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+
+    <!-- PROJECTOS RECENTES -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Projectos Recentes</h2>
+            <a href="{{ url_for('projetos.lista') }}" class="card-link">Ver todos →</a>
+        </div>
+        {% if ultimos_projetos %}
+        <div class="project-list">
+            {% for p in ultimos_projetos %}
+            <a href="{{ url_for('projetos.ficha', id=p.id) }}" class="project-row">
+                <span class="project-dot" style="background: {{ p.estado_cor }}"></span>
+                <span class="project-title">{{ p.titulo }}</span>
+                <span class="project-meta">
+                    {% if p.tipo == 'pessoal' %}
+                    <span class="tag tag-pessoal">{{ p.marca or 'Pessoal' }}</span>
+                    {% else %}
+                    <span class="tag tag-cliente">{{ p.cliente.nome if p.cliente else 'Cliente' }}</span>
+                    {% endif %}
+                </span>
+                <span class="project-estado" style="color: {{ p.estado_cor }}">{{ p.estado_label }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-state">Sem projectos ainda. <a href="{{ url_for('projetos.novo') }}">Criar o primeiro.</a></p>
+        {% endif %}
+    </div>
+
+    <!-- TAREFAS -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Tarefas Esta Semana</h2>
+        </div>
+        {% if tarefas_semana %}
+        <div class="task-list">
+            {% for t in tarefas_semana %}
+            <div class="task-row">
+                <span class="task-estado task-{{ t.estado }}">●</span>
+                <div class="task-info">
+                    <span class="task-titulo">{{ t.titulo }}</span>
+                    <span class="task-proj">{{ t.projeto.titulo }}</span>
+                </div>
+                {% if t.data_prazo %}
+                <span class="task-prazo {% if t.data_prazo < hoje %}task-atrasada{% endif %}">
+                    {{ t.data_prazo.strftime('%d/%m') }}
+                </span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-state">Sem tarefas para esta semana.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

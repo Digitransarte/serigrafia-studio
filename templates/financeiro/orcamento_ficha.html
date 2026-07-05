@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ o.numero }} — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('financeiro.orcamentos') }}" class="breadcrumb">← Orçamentos</a>
+        <h1 class="page-title">{{ o.numero }}</h1>
+        <div class="page-meta">
+            <a href="{{ url_for('projetos.ficha', id=o.projeto.id) }}" class="tag tag-cliente">{{ o.projeto.titulo }}</a>
+            {% set label, cor = estados.get(o.estado, ('—','#999')) %}
+            <span class="estado-badge" id="orc-estado" style="--cor: {{ cor }}" data-id="{{ o.id }}">{{ label }}</span>
+        </div>
+    </div>
+    <div class="header-actions">
+        <div class="estado-picker">
+            {% for key, (lbl, cor) in estados.items() %}
+            <button class="estado-btn {% if o.estado == key %}active{% endif %}"
+                    style="--cor: {{ cor }}"
+                    onclick="mudarEstado('{{ key }}', this)">{{ lbl }}</button>
+            {% endfor %}
+        </div>
+        <a href="{{ url_for('financeiro.editar_orcamento', id=o.id) }}" class="btn btn-secondary">Editar</a>
+    </div>
+</div>
+
+<!-- META -->
+<div class="detail-grid" style="grid-template-columns: 1fr 1fr; margin-bottom:1.5rem">
+    <div class="card">
+        <div class="detail-rows">
+            <div class="detail-row"><span class="dr-label">Projecto</span><span class="dr-value">{{ o.projeto.titulo }}</span></div>
+            <div class="detail-row"><span class="dr-label">Emissão</span><span class="dr-value">{{ o.data_emissao.strftime('%d/%m/%Y') if o.data_emissao else '—' }}</span></div>
+            <div class="detail-row"><span class="dr-label">Validade</span><span class="dr-value">{{ o.data_validade.strftime('%d/%m/%Y') if o.data_validade else '—' }}</span></div>
+            {% if o.projeto.cliente %}<div class="detail-row"><span class="dr-label">Cliente</span><span class="dr-value">{{ o.projeto.cliente.nome }}</span></div>{% endif %}
+        </div>
+    </div>
+    <div class="card" style="display:flex;align-items:center;justify-content:center">
+        <div style="text-align:center">
+            <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--text3);letter-spacing:.1em;margin-bottom:.5rem">TOTAL</div>
+            <div style="font-family:var(--font-mono);font-size:2.5rem;font-weight:700;color:var(--accent)">€{{ "%.2f"|format(o.total) }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- LINHAS -->
+<div class="card">
+    <h3 class="section-title">Linhas do Orçamento</h3>
+    {% if o.linhas %}
+    <table class="table">
+        <thead>
+            <tr><th>Descrição</th><th style="text-align:right">Qtd.</th><th style="text-align:right">P. Unit.</th><th style="text-align:right">Total</th></tr>
+        </thead>
+        <tbody>
+            {% for l in o.linhas %}
+            <tr>
+                <td>{{ l.descricao }}</td>
+                <td style="text-align:right;font-family:var(--font-mono)">{{ l.quantidade }}</td>
+                <td style="text-align:right;font-family:var(--font-mono)">€{{ "%.2f"|format(l.preco_unitario) }}</td>
+                <td style="text-align:right;font-family:var(--font-mono);font-weight:700">€{{ "%.2f"|format(l.total) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr style="border-top:2px solid var(--border2)">
+                <td colspan="3" style="text-align:right;font-family:var(--font-mono);font-size:.7rem;color:var(--text3);letter-spacing:.08em">TOTAL</td>
+                <td style="text-align:right;font-family:var(--font-mono);font-weight:700;font-size:1.1rem;color:var(--accent)">€{{ "%.2f"|format(o.total) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+    {% else %}
+    <p class="empty-state">Sem linhas.</p>
+    {% endif %}
+</div>
+
+{% if o.notas %}
+<div class="card">
+    <h3 class="section-title">Notas</h3>
+    <p class="text-body">{{ o.notas }}</p>
+</div>
+{% endif %}
+
+<script>
+async function mudarEstado(estado, btn) {
+    const res = await fetch(`/financeiro/orcamentos/{{ o.id }}/estado`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({estado})
+    });
+    const data = await res.json();
+    if (data.ok) {
+        document.querySelectorAll('.estado-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const badge = document.getElementById('orc-estado');
+        badge.textContent = data.label;
+        badge.style.setProperty('--cor', data.cor);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Quadro {{ q.numero }} — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('atelier.quadros') }}" class="breadcrumb">← Quadros</a>
+        <h1 class="page-title">Quadro {{ q.numero }}</h1>
+        <div class="page-meta">
+            {% set label, cor = estados.get(q.estado, ('—','#999')) %}
+            <span class="estado-badge" id="q-estado" style="--cor: {{ cor }}" data-id="{{ q.id }}">{{ label }}</span>
+            {% if q.mesh %}<span class="tag" style="background:rgba(232,224,32,.1);color:var(--accent)">{{ q.mesh }}</span>{% endif %}
+            {% if q.dimensoes %}<span style="font-size:.75rem;color:var(--text3)">{{ q.dimensoes }}</span>{% endif %}
+        </div>
+    </div>
+    <div class="header-actions">
+        <div class="estado-picker">
+            {% for key, (lbl, cor) in estados.items() %}
+            <button class="estado-btn {% if q.estado == key %}active{% endif %}"
+                    style="--cor: {{ cor }}"
+                    onclick="mudarEstado('{{ key }}', this)">{{ lbl }}</button>
+            {% endfor %}
+        </div>
+        <a href="{{ url_for('atelier.editar_quadro', id=q.id) }}" class="btn btn-secondary">Editar</a>
+    </div>
+</div>
+
+<div class="detail-grid" style="margin-bottom:1.5rem">
+    <div class="card">
+        <h3 class="section-title">Ficha Técnica</h3>
+        <div class="detail-rows">
+            <div class="detail-row"><span class="dr-label">Número</span><span class="dr-value" style="font-family:var(--font-mono);font-size:1.1rem">{{ q.numero }}</span></div>
+            <div class="detail-row"><span class="dr-label">Dimensões</span><span class="dr-value">{{ q.dimensoes or '—' }}</span></div>
+            <div class="detail-row"><span class="dr-label">Mesh</span><span class="dr-value">{{ q.mesh or '—' }}</span></div>
+            <div class="detail-row"><span class="dr-label">Estado</span>
+                <span class="dr-value" style="color:{{ estados.get(q.estado,('—','#999'))[1] }}">
+                    {{ estados.get(q.estado,('—','#999'))[0] }}
+                </span>
+            </div>
+            <div class="detail-row"><span class="dr-label">Criado</span><span class="dr-value">{{ q.criado_em.strftime('%d/%m/%Y') }}</span></div>
+            <div class="detail-row"><span class="dr-label">Queimas</span><span class="dr-value">{{ historico|length }}</span></div>
+        </div>
+        {% if q.notas %}
+        <p class="text-body notes" style="margin-top:1rem">{{ q.notas }}</p>
+        {% endif %}
+    </div>
+
+    <!-- NOVA ENTRADA HISTÓRICO -->
+    <div class="card">
+        <h3 class="section-title">Registar Queima / Limpeza</h3>
+        <form method="POST" action="{{ url_for('atelier.novo_historico', id=q.id) }}" class="form" style="gap:.75rem">
+            <div class="form-row">
+                <label class="form-label">Projecto associado</label>
+                <select name="projeto_id" class="input">
+                    <option value="">— Nenhum —</option>
+                    {% for p in projetos %}
+                    <option value="{{ p.id }}">{{ p.titulo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <label class="form-label">Referência da imagem</label>
+                <input type="text" name="imagem_ref" class="input" placeholder="Ex: noetic_07_dualidade.ai">
+            </div>
+            <div class="form-row form-row-split">
+                <div>
+                    <label class="form-label">Data de queima</label>
+                    <input type="date" name="data_queima" class="input" id="data-queima">
+                </div>
+                <div>
+                    <label class="form-label">Data de limpeza</label>
+                    <input type="date" name="data_limpeza" class="input">
+                </div>
+            </div>
+            <div class="form-row">
+                <label class="form-label">Notas</label>
+                <input type="text" name="notas" class="input" placeholder="Exposição, problemas, observações...">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Registar</button>
+        </form>
+    </div>
+</div>
+
+<!-- HISTÓRICO -->
+<div class="card">
+    <h3 class="section-title" style="margin-bottom:1rem">Histórico de Queimas</h3>
+    {% if historico %}
+    <table class="table">
+        <thead>
+            <tr><th>Data Queima</th><th>Imagem</th><th>Projecto</th><th>Limpeza</th><th>Notas</th></tr>
+        </thead>
+        <tbody>
+            {% for h in historico %}
+            <tr>
+                <td style="font-family:var(--font-mono);font-size:.75rem">
+                    {{ h.data_queima.strftime('%d/%m/%Y') if h.data_queima else '—' }}
+                </td>
+                <td style="font-size:.78rem;color:var(--text2)">{{ h.imagem_ref or '—' }}</td>
+                <td>
+                    {% if h.projeto %}
+                    <a href="{{ url_for('projetos.ficha', id=h.projeto.id) }}" style="color:var(--text2);font-size:.78rem">
+                        {{ h.projeto.titulo[:35] }}
+                    </a>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if h.data_limpeza %}
+                    <span style="color:var(--green);font-family:var(--font-mono);font-size:.72rem">
+                        ✓ {{ h.data_limpeza.strftime('%d/%m/%Y') }}
+                    </span>
+                    {% else %}
+                    <span style="color:var(--amber);font-size:.72rem">Em uso</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:.75rem;color:var(--text3)">{{ h.notas or '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">Sem histórico de queimas.</p>
+    {% endif %}
+</div>
+
+<script>
+document.getElementById('data-queima').value = new Date().toISOString().split('T')[0];
+
+async function mudarEstado(estado, btn) {
+    const res = await fetch(`/atelier/quadros/{{ q.id }}/estado`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({estado})
+    });
+    const data = await res.json();
+    if (data.ok) {
+        document.querySelectorAll('.estado-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const badge = document.getElementById('q-estado');
+        badge.textContent = data.label;
+        badge.style.setProperty('--cor', data.cor);
+    }
+}
+</script>
+{% endblock %}

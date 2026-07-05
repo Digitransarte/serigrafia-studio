@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Quadros — Serigrafia Studio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Quadros</h1>
+        <p class="page-sub">{{ quadros|length }} quadro{{ 's' if quadros|length != 1 }}</p>
+    </div>
+    <a href="{{ url_for('atelier.novo_quadro') }}" class="btn btn-primary">+ Novo Quadro</a>
+</div>
+
+<!-- FILTROS ESTADO -->
+<div class="filters" style="margin-bottom:1.5rem">
+    <div class="estado-tabs">
+        <a href="{{ url_for('atelier.quadros') }}"
+           class="etab {% if not filtro_estado %}etab-active{% endif %}">Todos</a>
+        {% for key, (label, cor) in estados.items() %}
+        <a href="?estado={{ key }}"
+           class="etab {% if filtro_estado == key %}etab-active{% endif %}"
+           style="--cor: {{ cor }}">
+            <span class="etab-dot" style="background:{{ cor }}"></span>{{ label }}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- GRID DE QUADROS -->
+{% if quadros %}
+<div class="quadros-grid">
+    {% for q in quadros %}
+    {% set label, cor = estados.get(q.estado, ('—','#999')) %}
+    <a href="{{ url_for('atelier.ficha_quadro', id=q.id) }}" class="quadro-card">
+        <div class="qc-numero">{{ q.numero }}</div>
+        <div class="qc-estado" style="--cor: {{ cor }}">
+            <span class="qc-dot" style="background:{{ cor }}"></span>
+            {{ label }}
+        </div>
+        <div class="qc-details">
+            {% if q.dimensoes %}<span class="qc-detail">📐 {{ q.dimensoes }}</span>{% endif %}
+            {% if q.mesh %}<span class="qc-detail qc-mesh">{{ q.mesh }}</span>{% endif %}
+        </div>
+        <div class="qc-footer">
+            <span class="qc-hist">{{ q.historico|length }} queima{{ 's' if q.historico|length != 1 }}</span>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<p class="empty-state">Sem quadros registados. <a href="{{ url_for('atelier.novo_quadro') }}">Adicionar o primeiro.</a></p>
+{% endif %}
+{% endblock %}

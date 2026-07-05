@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Despesas — Serigrafia Studio{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{{ url_for('financeiro.dashboard') }}" class="breadcrumb">← Financeiro</a>
+        <h1 class="page-title">Despesas</h1>
+        <p class="page-sub">Total: €{{ "%.2f"|format(total) }}</p>
+    </div>
+    <a href="{{ url_for('financeiro.nova_despesa') }}" class="btn btn-primary">+ Nova Despesa</a>
+</div>
+
+<div class="filters">
+    <form method="GET" class="filter-form">
+        <select name="ano" onchange="this.form.submit()">
+            {% for a in anos %}
+            <option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+        </select>
+        <select name="cat" onchange="this.form.submit()">
+            <option value="" {% if not cat %}selected{% endif %}>Todas as categorias</option>
+            {% for c in categorias %}
+            <option value="{{ c }}" {% if cat == c %}selected{% endif %}>{{ c|capitalize }}</option>
+            {% endfor %}
+        </select>
+        {% if cat %}<a href="{{ url_for('financeiro.despesas', ano=ano) }}" class="btn-clear">× Limpar</a>{% endif %}
+    </form>
+</div>
+
+<div class="card">
+    {% if despesas %}
+    <table class="table">
+        <thead>
+            <tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Projecto</th><th>Fornecedor</th><th style="text-align:right">Valor</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for d in despesas %}
+            <tr>
+                <td style="font-family:var(--font-mono);font-size:.75rem">{{ d.data.strftime('%d/%m/%Y') }}</td>
+                <td>{{ d.descricao }}</td>
+                <td><span class="tag" style="background:rgba(156,163,175,.1);color:var(--text3)">{{ d.categoria|capitalize }}</span></td>
+                <td>{% if d.projeto %}<a href="{{ url_for('projetos.ficha', id=d.projeto.id) }}" style="color:var(--text2)">{{ d.projeto.titulo[:30] }}</a>{% else %}<span style="color:var(--text3)">—</span>{% endif %}</td>
+                <td style="color:var(--text3)">{{ d.fornecedor or '—' }}</td>
+                <td style="text-align:right;font-family:var(--font-mono);font-weight:700;color:var(--red)">€{{ "%.2f"|format(d.valor) }}</td>
+                <td class="td-actions">
+                    <form method="POST" action="{{ url_for('financeiro.apagar_despesa', id=d.id) }}"
+                          onsubmit="return confirm('Apagar esta despesa?')">
+                        <button type="submit" class="btn-icon">×</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="5" style="text-align:right;font-family:var(--font-mono);font-size:.7rem;color:var(--text3);letter-spacing:.08em">TOTAL</td>
+                <td style="text-align:right;font-family:var(--font-mono);font-weight:700;color:var(--red)">€{{ "%.2f"|format(total) }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+    {% else %}
+    <p class="empty-state">Sem despesas. <a href="{{ url_for('financeiro.nova_despesa') }}">Registar a primeira.</a></p>
+    {% endif %}
+</div>
+{% endblock %}
